@@ -1,0 +1,264 @@
+// C++ code
+const int TRIG_FRONT = 2;  // Trigger pin for front HC-SR04
+const int ECHO_FRONT = 3;   // Echo pin for front HC-SR04
+const int TRIG_BACK = 4;   // Trigger pin for back HC-SR04
+const int ECHO_BACK = 5;   // Echo pin for back HC-SR04
+
+const int TRIG_LEFT = 6;
+const int ECHO_LEFT = 7;
+const int TRIG_RIGHT = 8;
+const int ECHO_RIGHT = 9;
+
+// Defining the pin for the vibration motor 
+const int VIBRATION_FRONT = 10;
+const int VIBRATION_BACK = 11;
+const int VIBRATION_LEFT = 12;
+const int VIBRATION_RIGHT = 13;
+
+// Variables for storing previous distance and time
+long previousDistanceFront = 0;
+long previousDistanceBack = 0;
+long previousDistanceLeft = 0;
+long previousDistanceRight = 0;
+
+long previousTimeFront = 0;
+long previousTimeBack = 0;
+long previousTimeLeft = 0;
+long previousTimeRight = 0;
+
+
+unsigned long vibrationStartFront = 0;
+unsigned long vibrationStartBack = 0;
+unsigned long vibrationStartLeft = 0;
+unsigned long vibrationStartRight = 0;
+
+bool vibratingFront = false;
+bool vibratingBack = false;
+bool vibratingLeft = false;
+bool vibratingRight = false;
+
+// *******************************************************
+void setup()
+ {
+    Serial.println("Hello world");
+    pinMode(TRIG_FRONT, OUTPUT);
+    pinMode(ECHO_FRONT, INPUT);
+    pinMode(TRIG_BACK, OUTPUT);
+    pinMode(ECHO_BACK, INPUT);
+    pinMode(TRIG_LEFT, OUTPUT); 
+    pinMode(ECHO_LEFT, INPUT);
+    pinMode(TRIG_RIGHT, OUTPUT); 
+    pinMode(ECHO_RIGHT, INPUT);
+
+    
+    pinMode(VIBRATION_FRONT, OUTPUT);
+    pinMode(VIBRATION_BACK, OUTPUT);
+    pinMode(VIBRATION_LEFT, OUTPUT);
+    pinMode(VIBRATION_RIGHT, OUTPUT);
+    Serial.begin(9600);
+}
+// ***********************************************************************
+
+void loop() 
+{
+    long frontduration, backduration ,leftduration ,rightduration;
+    int frontDistance, backDistance ,leftDistance ,rightDistance;
+
+// ------------------------------ Front Sensor
+    // Triggers ultrasonic sensors
+    digitalWrite(TRIG_FRONT, LOW);
+    delayMicroseconds(2);
+    digitalWrite(TRIG_FRONT, HIGH);   
+    delayMicroseconds(10);
+    digitalWrite(TRIG_FRONT, LOW);
+    // Reads echo
+    frontduration = pulseIn(ECHO_FRONT, HIGH);
+    frontDistance = frontduration * 0.034 / 2;  // Convert to cm
+  
+    // Calculates approach speed
+    long currentTime = millis();
+    float timeDifference = (currentTime - previousTimeFront) / 1000.0; // Time in seconds
+
+    if (timeDifference > 0) {
+        int frontSpeed = abs(previousDistanceFront - frontDistance) / timeDifference;
+        
+        Serial.print("Front: "); Serial.print(frontDistance);
+        Serial.print(" cm, Speed: "); Serial.print(frontSpeed); Serial.println(" cm/sec");
+
+        // Adjusts vibration intensity & pattern based on distance & speed
+        handleFrontVibration(frontDistance, frontSpeed);
+
+       previousDistanceFront = frontDistance;
+       previousTimeFront = currentTime;
+    }
+
+
+
+
+
+
+// --------------------------------- Back Sensor
+// Triggers ultrasonic sensors
+    digitalWrite(TRIG_BACK, LOW);
+    delayMicroseconds(2);
+
+    digitalWrite(TRIG_BACK, HIGH);
+    delayMicroseconds(10);
+    
+    digitalWrite(TRIG_BACK, LOW);
+
+    // Reads echo
+    backduration = pulseIn(ECHO_BACK, HIGH);
+    backDistance = backduration * 0.034 / 2;
+
+    // Calculates approach speed
+   
+    
+
+    if (timeDifference > 0) 
+    {   int backSpeed = abs(previousDistanceBack - backDistance) / timeDifference;
+        
+        Serial.print("Back: "); Serial.print(backDistance);
+        Serial.print(" cm, Speed: "); Serial.print(backSpeed); Serial.println(" cm/sec");
+
+        // Adjusts vibration intensity & pattern based on distance & speed
+        handleBackVibration(backDistance, backSpeed);
+
+        
+        previousDistanceBack = backDistance;
+        previousTimeBack = currentTime;
+    }
+// --------------------------------- left Sensor
+// Triggers ultrasonic sensors
+    digitalWrite(TRIG_LEFT, LOW);
+    delayMicroseconds(2);
+    digitalWrite(TRIG_LEFT, HIGH);   
+    delayMicroseconds(10);
+    digitalWrite(TRIG_LEFT, LOW);
+    // Reads echo
+    leftduration = pulseIn(ECHO_LEFT, HIGH);
+    leftDistance = leftduration * 0.034 / 2;  // Convert to cm
+  
+    // Calculates approach speed
+
+    
+    
+
+    if (timeDifference > 0) {
+       int leftSpeed = abs(previousDistanceLeft - leftDistance) / timeDifference;
+
+        
+        Serial.print("Left: "); Serial.print(leftDistance);
+        Serial.print(" cm, Speed: "); Serial.print(leftSpeed); Serial.println(" cm/sec");
+
+        // Adjusts vibration intensity & pattern based on distance & speed
+        handleLeftVibration(leftDistance, leftSpeed);
+
+        previousDistanceLeft = leftDistance;
+        previousTimeLeft = currentTime;
+    }
+
+// --------------------------------- Right Sensor
+// Triggers ultrasonic sensors
+    digitalWrite(TRIG_RIGHT, LOW);
+    delayMicroseconds(2);
+
+    digitalWrite(TRIG_RIGHT, HIGH);
+    delayMicroseconds(10);
+    
+    digitalWrite(TRIG_RIGHT, LOW);
+
+    // Reads echo
+    rightduration = pulseIn(ECHO_RIGHT, HIGH);
+    rightDistance = rightduration * 0.034 / 2;
+
+    // Calculates approach speed
+    
+   
+
+
+    if (timeDifference > 0) 
+    {   int rightSpeed = abs(previousDistanceRight -rightDistance) / timeDifference;
+        
+        Serial.print("Right: "); Serial.print(rightDistance);
+        Serial.print(" cm, Speed: "); Serial.print(rightSpeed); Serial.println(" cm/sec");
+
+        // Adjusts vibration intensity & pattern based on distance & speed
+        handleRightVibration(rightDistance, rightSpeed);
+        previousDistanceRight = rightDistance;
+        previousTimeRight = currentTime;
+    }
+
+    
+}
+
+// *****************************************************************************************
+void handleFrontVibration(int frontDistance,  int frontSpeed) {
+    if (frontDistance < 30) 
+    {
+        startVibration(VIBRATION_FRONT, &vibratingFront, &vibrationStartFront, 255, 100, 50, 3);
+    }
+    else 
+    if (frontDistance >= 30 && frontDistance <= 128) 
+    {
+       startVibration(VIBRATION_FRONT, &vibratingFront, &vibrationStartFront, 150, 50, 20, 1);
+    }
+    else 
+    {
+      digitalWrite(VIBRATION_FRONT, LOW);
+    }
+
+    
+}
+void handleBackVibration(int backDistance,  int backSpeed)
+ {
+  if (backDistance < 30) 
+    {
+        startVibration(VIBRATION_BACK, &vibratingBack, &vibrationStartBack, 255, 100, 50, 3);
+    } else if (backDistance >= 30 && backDistance <= 128) {
+        startVibration(VIBRATION_BACK, &vibratingBack, &vibrationStartBack, 150, 50, 20, 1);
+    } else {
+       
+       digitalWrite(VIBRATION_BACK, LOW);
+    }
+}
+
+void handleRightVibration(int rightDistance, int rightSpeed) {
+    if (rightDistance < 30) {
+        startVibration(VIBRATION_RIGHT, &vibratingRight, &vibrationStartRight, 255, 100, 50, 3);
+    } else if (rightDistance >= 30 && rightDistance <= 128) {
+        startVibration(VIBRATION_RIGHT, &vibratingRight, &vibrationStartRight, 150, 50, 20, 1);
+    } else {
+        digitalWrite(VIBRATION_RIGHT, LOW);
+    }
+}
+
+
+ 
+void handleLeftVibration(int leftDistance, int leftSpeed) {
+    if (leftDistance < 30) {
+        startVibration(VIBRATION_LEFT, &vibratingLeft, &vibrationStartLeft, 255, 100, 50, 3);
+    } else if (leftDistance >= 30 && leftDistance <= 128) {
+        startVibration(VIBRATION_LEFT, &vibratingLeft, &vibrationStartLeft, 150, 50, 20, 1);
+    } else {
+        digitalWrite(VIBRATION_LEFT, LOW);
+        
+    }
+}
+
+void startVibration(int pin, bool *vibrating, unsigned long *vibrationStart, int intensity, int onTime, int offTime, int cycles) {
+    if (!(*vibrating)) {
+        *vibrating = true;
+        *vibrationStart = millis();
+        analogWrite(pin, intensity);
+    }
+}
+void stopVibration(int pin, bool* vibrating) {
+    if (*vibrating) {
+        digitalWrite(pin, LOW);
+        *vibrating = false;
+    }
+}
+  
+    
+
